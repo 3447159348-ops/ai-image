@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('path')
 const { collectImageFiles } = require('./utils/image-input')
+const { loadConfig, saveConfig } = require('./utils/config')
 
 const isDev = !app.isPackaged || process.env.npm_lifecycle_event === 'electron:dev'
 
@@ -41,6 +42,9 @@ ipcMain.handle('notify-drop', (_, paths) => {
     w.webContents.send('files-dropped', files)
   })
 })
+
+ipcMain.handle('get-config', () => loadConfig())
+ipcMain.handle('set-config', (_, config) => saveConfig(config))
 
 app.whenReady().then(createWindow)
 
