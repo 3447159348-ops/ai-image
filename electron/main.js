@@ -38,7 +38,9 @@ function registerQueueHandlers() {
 
   queue.on('update', (tasks) => {
     BrowserWindow.getAllWindows().forEach((win) => {
-      win.webContents.send('queue-update', tasks)
+      if (!win.isDestroyed()) {
+        win.webContents.send('queue-update', tasks)
+      }
     })
   })
 }
@@ -80,7 +82,9 @@ function createWindow() {
 ipcMain.handle('notify-drop', (_, paths) => {
   const files = collectImageFiles(paths)
   BrowserWindow.getAllWindows().forEach((w) => {
-    w.webContents.send('files-dropped', files)
+    if (!w.isDestroyed()) {
+      w.webContents.send('files-dropped', files)
+    }
   })
 })
 

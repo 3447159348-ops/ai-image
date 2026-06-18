@@ -39,9 +39,9 @@ class TaskQueue extends EventEmitter {
 
     while (this.isRunning) {
       const pending = this.tasks.filter((t) => t.status === 'pending')
-      if (pending.length === 0) break
+      if (pending.length === 0 && this.processingCount === 0) break
 
-      if (this.processingCount >= this.concurrency) {
+      if (this.processingCount >= this.concurrency || pending.length === 0) {
         await new Promise((resolve) => setTimeout(resolve, 100))
         continue
       }
