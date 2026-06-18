@@ -68,13 +68,14 @@ function saveConfig(config) {
       // no existing config or unreadable
     }
 
-    // If apiKey is provided, encrypt it; otherwise preserve existing encrypted key.
-    // This prevents accidental data loss when decryption fails.
-    const apiKeyToSave = config.apiKey ? encryptApiKey(config.apiKey) : existingApiKey
+    // If apiKey field is present, use it (empty string means clear); otherwise preserve existing encrypted key.
+    // This prevents accidental data loss when decryption fails, while still allowing explicit clearing.
+    const apiKeyToSave = config.apiKey !== undefined ? encryptApiKey(config.apiKey) : existingApiKey
 
     const toSave = {
       ...config,
       apiKey: apiKeyToSave,
+      concurrency: Math.min(5, Math.max(1, parseInt(config.concurrency) || 1)),
     }
 
     fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true })
