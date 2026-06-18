@@ -22,19 +22,25 @@ function createWindow() {
     win.loadFile(path.join(__dirname, '../dist/index.html'))
   }
 
-  win.webContents.executeJavaScript(`
-    document.addEventListener('dragover', (e) => e.preventDefault())
-    document.addEventListener('drop', (e) => {
-      e.preventDefault()
-      window.electronAPI.__notifyDrop?.(Array.from(e.dataTransfer.files).map(f => f.path))
-    })
-  `)
-
-  ipcMain.handle('notify-drop', (_, paths) => {
-    const files = collectImageFiles(paths)
-    win.webContents.send('files-dropped', files)
+  win.webContents.on('dom-ready', () => {
+    win.webContents.executeJavaScript(`
+      document.addEventListener('dragover', (e) => e.preventDefault())
+      document.addEventListener('drop', (e) => {
+        e.preventDefault()
+        window.electronAPI.__notifyDrop?.(Array.from(e.dataTransfer.files).map(f => f.path))
+      })
+    `)
   })
+
+  return win
 }
+
+ipcMain.handle('notify-drop', (_, paths) => {
+  const files = collectImageFiles(paths)
+  BrowserWindow.getAllWindows().forEach((w) => {
+    w.webContents.send('files-dropped', files)
+  })
+})
 
 app.whenReady().then(createWindow)
 
