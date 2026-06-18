@@ -1,5 +1,6 @@
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('path')
+const { collectImageFiles } = require('./utils/image-input')
 
 const isDev = !app.isPackaged || process.env.npm_lifecycle_event === 'electron:dev'
 
@@ -20,6 +21,19 @@ function createWindow() {
   } else {
     win.loadFile(path.join(__dirname, '../dist/index.html'))
   }
+
+  win.webContents.executeJavaScript(`
+    document.addEventListener('dragover', (e) => e.preventDefault())
+    document.addEventListener('drop', (e) => {
+      e.preventDefault()
+      window.electronAPI.__notifyDrop?.(Array.from(e.dataTransfer.files).map(f => f.path))
+    })
+  `)
+
+  ipcMain.handle('notify-drop', (_, paths) => {
+    const files = collectImageFiles(paths)
+    win.webContents.send('files-dropped', files)
+  })
 }
 
 app.whenReady().then(createWindow)

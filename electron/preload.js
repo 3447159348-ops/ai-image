@@ -1,7 +1,4 @@
 const { contextBridge, ipcRenderer } = require('electron')
-const { collectImageFiles } = require('./utils/image-input')
-
-let dropCallback = null
 
 contextBridge.exposeInMainWorld('electronAPI', {
   // 配置
@@ -10,14 +7,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // 图片输入
   onImagePasted: (callback) => {
-    const wrapped = (_, data) => callback(data)
-    ipcRenderer.on('image-pasted', wrapped)
-    return () => ipcRenderer.removeListener('image-pasted', wrapped)
+    ipcRenderer.on('image-pasted', callback)
+    return () => ipcRenderer.removeListener('image-pasted', callback)
   },
+  __notifyDrop: (paths) => ipcRenderer.invoke('notify-drop', paths),
   onFilesDropped: (callback) => {
-    const wrapped = (_, data) => callback(data)
-    dropCallback = wrapped
-    return () => { if (dropCallback === wrapped) dropCallback = null }
+    ipcRenderer.on('files-dropped', callback)
+    return () => ipcRenderer.removeListener('files-dropped', callback)
   },
 
   // 任务队列
@@ -27,16 +23,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   retryFailed: () => ipcRenderer.invoke('retry-failed'),
   clearCompleted: () => ipcRenderer.invoke('clear-completed'),
   onQueueUpdate: (callback) => {
-    const wrapped = (_, data) => callback(data)
-    ipcRenderer.on('queue-update', wrapped)
-    return () => ipcRenderer.removeListener('queue-update', wrapped)
+    ipcRenderer.on('queue-update', callback)
+    return () => ipcRenderer.removeListener('queue-update', callback)
   },
 
   // 输出
   copyImageToClipboard: (imageData) => ipcRenderer.invoke('copy-image-to-clipboard', imageData),
   saveImage: (data) => ipcRenderer.invoke('save-image', data),
-
-  __filesDropped: (files) => {
-    if (dropCallback) dropCallback(files)
-  },
 })

@@ -7,24 +7,37 @@ function collectImageFiles(inputPaths) {
   const files = []
 
   function scan(dir) {
-    const entries = fs.readdirSync(dir, { withFileTypes: true })
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch (e) {
+      return
+    }
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name)
-      if (entry.isDirectory()) {
-        scan(fullPath)
-      } else if (entry.isFile() && IMAGE_EXTENSIONS.includes(path.extname(fullPath).toLowerCase())) {
-        files.push(fullPath)
+      try {
+        if (entry.isDirectory()) {
+          scan(fullPath)
+        } else if (entry.isFile() && IMAGE_EXTENSIONS.includes(path.extname(fullPath).toLowerCase())) {
+          files.push(fullPath)
+        }
+      } catch (e) {
+        // skip entries we can't stat
       }
     }
   }
 
   for (const p of inputPaths) {
-    if (!fs.existsSync(p)) continue
-    const stat = fs.statSync(p)
-    if (stat.isDirectory()) {
-      scan(p)
-    } else if (stat.isFile() && IMAGE_EXTENSIONS.includes(path.extname(p).toLowerCase())) {
-      files.push(p)
+    try {
+      if (!fs.existsSync(p)) continue
+      const stat = fs.statSync(p)
+      if (stat.isDirectory()) {
+        scan(p)
+      } else if (stat.isFile() && IMAGE_EXTENSIONS.includes(path.extname(p).toLowerCase())) {
+        files.push(p)
+      }
+    } catch (e) {
+      // skip bad paths
     }
   }
   return files
