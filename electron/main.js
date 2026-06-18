@@ -2,10 +2,13 @@ const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('path')
 const { collectImageFiles } = require('./utils/image-input')
 const { loadConfig, saveConfig, isConfigured } = require('./utils/config')
+const TaskQueue = require('./utils/queue')
 
 const isDev = !app.isPackaged || process.env.npm_lifecycle_event === 'electron:dev'
 
 let ipcHandlersRegistered = false
+let queueHandlersRegistered = false
+const queue = new TaskQueue()
 
 function registerConfigHandlers() {
   if (ipcHandlersRegistered) return
@@ -14,8 +17,35 @@ function registerConfigHandlers() {
   ipcMain.handle('set-config', (_, config) => saveConfig(config))
 }
 
+function registerQueueHandlers() {
+  if (queueHandlersRegistered) return
+  queueHandlersRegistered = true
+
+  ipcMain.handle('add-tasks', (_, tasks) => {
+    return queue.add(tasks)
+  })
+
+  ipcMain.handle('start-queue', () => {
+    return queue.start(async (task) => {
+      // TODO: 调用 API (Task 5)
+      return { url: 'fake-url' }
+    })
+  })
+
+  ipcMain.handle('pause-queue', () => queue.pause())
+  ipcMain.handle('retry-failed', () => queue.retryFailed())
+  ipcMain.handle('clear-completed', () => queue.clearCompleted())
+
+  queue.on('update', (tasks) => {
+    BrowserWindow.getAllWindows().forEach((win) => {
+      win.webContents.send('queue-update', tasks)
+    })
+  })
+}
+
 function createWindow() {
   registerConfigHandlers()
+  registerQueueHandlers()
 
   const win = new BrowserWindow({
     width: 1200,
