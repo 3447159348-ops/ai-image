@@ -1,4 +1,8 @@
 node_modules
 dist
 tmp-electron-dist
+release
+out
+.vite
+.DS_Store
 *.log
