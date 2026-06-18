@@ -21,6 +21,7 @@ function encryptApiKey(text) {
   if (safeStorage.isEncryptionAvailable()) {
     return safeStorage.encryptString(text).toString('base64')
   }
+  console.warn('safeStorage 不可用，API key 将以明文保存')
   return text
 }
 
@@ -41,12 +42,10 @@ function loadConfig() {
   try {
     if (fs.existsSync(CONFIG_FILE)) {
       const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'))
-      const decryptedKey = decryptApiKey(raw.apiKey || '')
       return {
         ...DEFAULT_CONFIG,
         ...raw,
-        apiKey: decryptedKey,
-        _rawApiKey: decryptedKey === '' ? (raw.apiKey || '') : undefined,
+        apiKey: decryptApiKey(raw.apiKey || ''),
         outputFolder: raw.outputFolder || app.getPath('desktop'),
       }
     }
@@ -61,16 +60,22 @@ function loadConfig() {
 
 function saveConfig(config) {
   try {
-    const sanitized = {
-      ...config,
-      concurrency: Math.min(5, Math.max(1, parseInt(config.concurrency, 10) || 1)),
+    let existingApiKey = ''
+    try {
+      const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'))
+      existingApiKey = raw.apiKey || ''
+    } catch (e) {
+      // no existing config or unreadable
     }
-    const apiKeyToSave = sanitized.apiKey || sanitized._rawApiKey || ''
+
+    // If apiKey is provided, encrypt it; otherwise preserve existing encrypted key.
+    // This prevents accidental data loss when decryption fails.
+    const apiKeyToSave = config.apiKey ? encryptApiKey(config.apiKey) : existingApiKey
+
     const toSave = {
-      ...sanitized,
-      apiKey: encryptApiKey(apiKeyToSave),
+      ...config,
+      apiKey: apiKeyToSave,
     }
-    delete toSave._rawApiKey
 
     fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true })
     fs.writeFileSync(CONFIG_FILE, JSON.stringify(toSave, null, 2))
