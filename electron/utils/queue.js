@@ -61,12 +61,20 @@ class TaskQueue extends EventEmitter {
   async processTask(task, processFn) {
     try {
       const result = await processFn(task)
-      task.status = 'completed'
-      task.result = result
+      if (task._removed) {
+        this.tasks = this.tasks.filter((t) => t.id !== task.id)
+      } else {
+        task.status = 'completed'
+        task.result = result
+      }
     } catch (error) {
-      task.status = 'failed'
-      task.error = error.message
-      task.retryCount = (task.retryCount || 0) + 1
+      if (task._removed) {
+        this.tasks = this.tasks.filter((t) => t.id !== task.id)
+      } else {
+        task.status = 'failed'
+        task.error = error.message
+        task.retryCount = (task.retryCount || 0) + 1
+      }
     } finally {
       this.processingCount--
       this.emit('update', this.tasks)
@@ -89,6 +97,26 @@ class TaskQueue extends EventEmitter {
 
   clearCompleted() {
     this.tasks = this.tasks.filter((t) => t.status !== 'completed')
+    this.emit('update', this.tasks)
+  }
+
+  removeTask(taskId) {
+    const task = this.tasks.find((t) => t.id === taskId)
+    if (task && task.status === 'processing') {
+      task._removed = true
+      return
+    }
+    this.tasks = this.tasks.filter((t) => t.id !== taskId)
+    this.emit('update', this.tasks)
+  }
+
+  resetTask(taskId) {
+    const task = this.tasks.find((t) => t.id === taskId)
+    if (!task || task.status === 'processing') return
+    task.status = 'pending'
+    task.result = null
+    task.error = null
+    task.retryCount = 0
     this.emit('update', this.tasks)
   }
 

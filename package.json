@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "description": "AI 景点洗图工具",
   "main": "electron/main.js",
+  "build": {
+    "appId": "com.example.ai-image-cleaner",
+    "productName": "AI景点洗图",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

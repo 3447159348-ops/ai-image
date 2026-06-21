@@ -8,6 +8,7 @@ const DEFAULT_CONFIG = {
   apiBaseUrl: 'https://api.openai.com/v1',
   apiKey: '',
   model: '',
+  provider: 'agnes',
   defaultPrompt: '高清写实，消除人物、车辆，4:3',
   defaultRatio: '4:3',
   defaultFormat: 'jpg',

@@ -6,3 +6,9 @@ out
 .vite
 .DS_Store
 *.log
+.env
+.env.local
+ai-image-cleaner-review/
+.idea
+.vscode
+*.iml
